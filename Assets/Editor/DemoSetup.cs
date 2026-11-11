@@ -38,7 +38,35 @@ public static class DemoSetup
         level1.background = bgSprite;
         level1.timeLimit = 0;
         level1.targetItems = new() { apple, key, star };
-        level1.spawnPoints = new(points);
+        // Random offsets on an evenly spaced grid preserve safe distances.
+        level1.spawnPoints = new List<Vector2>
+        {
+            new(0.6911f, 0.8802f),
+            new(0.5010f, 0.6979f),
+            new(0.6916f, 0.1143f),
+            new(0.3175f, 0.3173f),
+            new(0.1239f, 0.5079f),
+            new(0.6959f, 0.3131f),
+            new(0.3151f, 0.6834f),
+            new(0.1150f, 0.8855f),
+            new(0.3163f, 0.5009f),
+            new(0.5038f, 0.4971f),
+            new(0.8879f, 0.5002f),
+            new(0.6844f, 0.5059f),
+            new(0.1142f, 0.3166f),
+            new(0.8817f, 0.3155f),
+            new(0.8722f, 0.1131f),
+            new(0.1187f, 0.6875f),
+            new(0.8755f, 0.6979f),
+            new(0.3076f, 0.8721f),
+            new(0.8759f, 0.8857f),
+            new(0.4931f, 0.8811f),
+            new(0.3173f, 0.1224f),
+            new(0.6831f, 0.6839f),
+            new(0.4959f, 0.3108f),
+            new(0.5072f, 0.1121f),
+            new(0.1175f, 0.1226f),
+        };
         EditorUtility.SetDirty(level1);
         var level2 = Asset<LevelData>("Assets/Scripts/Data/Level_02.asset");
         level2.displayName = "Офис · на время";

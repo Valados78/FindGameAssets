@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d91c025bd0118bc4993af4450ea09d80, type: 3}
+  m_Name: books
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  itemId: books
+  displayName: "\u041A\u041D\u0418\u0413\u0418"
+  uiIcon: {fileID: 0}
+  worldSprite: {fileID: -1555911350213759836, guid: 2512153654fc184438ae74f32a2e44eb, type: 3}
+  clue: 
+  relativeSize: 0.045
