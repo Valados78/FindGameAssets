@@ -1,12 +1,25 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+public enum TargetDisplayMode
+{
+    [InspectorName("Только названия")] Names = 0,
+    [InspectorName("Только картинки")] Pictures = 1
+}
+
 [CreateAssetMenu(fileName = "NewLevel", menuName = "HiddenObject/LevelData")]
 public class LevelData : ScriptableObject
 {
     public string displayName = "Новая локация";
     public Sprite background;
+    [Header("Цели уровня — показываются в списке и собираются")]
+    [Tooltip("Добавьте только предметы, которые нужно найти в этом уровне. Повторите запись для нескольких экземпляров.")]
     public List<ItemData> targetItems = new();
+    [Tooltip("Как показывать цели в боковом списке. Названия берутся из displayName, картинки — из uiIcon или worldSprite.")]
+    public TargetDisplayMode targetDisplayMode = TargetDisplayMode.Names;
+    [Header("Декорации — вне списка, не собираются")]
+    [Tooltip("Необязательные предметы для отвлечения внимания. На них не реагируют клики.")]
+    public List<ItemData> decorationItems = new();
     [Min(0)] public float timeLimit = 120f;
     [Tooltip("Точки на фоне: (0,0) — нижний левый угол, (1,1) — верхний правый.")]
     public List<Vector2> spawnPoints = new();
@@ -17,11 +30,14 @@ public class LevelData : ScriptableObject
         if (targetItems == null || targetItems.Count == 0) { error = "Список целей пуст."; return false; }
         if (float.IsNaN(timeLimit) || float.IsInfinity(timeLimit) || timeLimit < 0)
         { error = "Время должно быть неотрицательным; 0 — без таймера."; return false; }
-        if (spawnPoints == null || spawnPoints.Count < targetItems.Count)
+        int itemCount = targetItems.Count + (decorationItems?.Count ?? 0);
+        if (spawnPoints == null || spawnPoints.Count < itemCount)
         { error = "Недостаточно точек размещения."; return false; }
         var ids = new Dictionary<string, ItemData>();
         float largestSize = 0;
-        foreach (var item in targetItems)
+        var allItems = new List<ItemData>(targetItems);
+        if (decorationItems != null) allItems.AddRange(decorationItems);
+        foreach (var item in allItems)
         {
             if (item == null || item.WorldSprite == null || string.IsNullOrWhiteSpace(item.itemId) || string.IsNullOrWhiteSpace(item.displayName))
             { error = "У каждой цели должны быть ID, название и спрайт."; return false; }

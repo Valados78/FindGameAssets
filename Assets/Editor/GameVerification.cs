@@ -36,8 +36,13 @@ public static class GameVerification
     }
 
     [MenuItem("Hidden Object/Run verification (exits batch editor only)")]
-    public static void Run()
+    public static void Run() => Start(false);
+
+    public static void RunTargetListSmoke() => Start(true);
+
+    private static void Start(bool targetListOnly)
     {
+        SessionState.SetBool("HiddenObject.TargetListOnly", targetListOnly);
         Directory.CreateDirectory("TestResults");
         File.Delete("TestResults/Failure.txt");
         File.Delete("TestResults/Success.txt");
@@ -81,6 +86,11 @@ public static class GameVerification
         try
         {
             if(errors.Count>0) throw new Exception(string.Join("\n",errors));
+            if(SessionState.GetBool("HiddenObject.TargetListOnly", false))
+            {
+                UpdateTargetListSmoke();
+                return;
+            }
             switch(stage++)
             {
                 case 0:
@@ -98,9 +108,8 @@ public static class GameVerification
                     ClickButton("LevelButton_0");
                     break;
                 case 1:
-                    Check(manager.Session.State==LevelState.Playing && manager.SpawnedItems.Count==3,"Menu opens calm level");
-                    Check(GameObject.Find("Timer")!=null,"Timer survives building target list");
-                    Check(Object.FindObjectsByType<TargetRow>(FindObjectsSortMode.None).Length==3,"Three named target rows");
+                    Check(manager.Session.State==LevelState.Playing && manager.SpawnedItems.Count==manager.Levels[0].targetItems.Count,"Menu opens calm level");
+                    Check(Object.FindObjectsByType<TargetRow>(FindObjectsSortMode.None).Length==manager.Levels[0].targetItems.Distinct().Count(),"Target rows match level data");
                     Check(Application.targetFrameRate==60,"Frame rate capped at 60");
                     CheckCamera();
                     CheckPlacement();
@@ -173,6 +182,88 @@ public static class GameVerification
         catch(Exception e) { Fail(e); }
     }
 
+    private static void UpdateTargetListSmoke()
+    {
+        switch(stage++)
+        {
+            case 0:
+                manager=Object.FindFirstObjectByType<GameManager>();
+                Check(GameObject.Find("PlayButton")!=null && GameObject.Find("SettingsButton")!=null && GameObject.Find("QuitButton")!=null,"Main menu has levels, settings and quit");
+                ClickButton("SettingsButton");
+                Check(GameObject.Find("Settings")!=null,"Settings opens a separate screen");
+                ClickButton("SettingsBackButton");
+                ClickButton("PlayButton");
+                Check(GameObject.Find("LevelSelection")!=null && GameObject.Find("LevelButton_0")!=null,"Level selection lists available levels");
+                ClickButton("LevelsBackButton");
+                Check(GameObject.Find("MainMenu")!=null && GameObject.Find("LevelSelection")==null,"Back returns to main menu");
+                ClickButton("PlayButton");
+                Check(manager.Levels[0].targetDisplayMode==TargetDisplayMode.Names && manager.StartLevel(0),"Level 01 starts in names-only mode");
+                break;
+            case 1:
+                CheckTargetRows(TargetDisplayMode.Names);
+                CheckCamera();
+                var side=Object.FindObjectsByType<RectTransform>(FindObjectsSortMode.None).Single(x=>x.name=="Sidebar");
+                Check(Mathf.Approximately(side.rect.width,UIManager.SidebarWidth) && side.anchorMax.x==0,"Sidebar is fixed at 160 canvas pixels");
+                var scroll=Object.FindFirstObjectByType<ScrollRect>();
+                Check(scroll!=null && scroll.vertical && !scroll.horizontal && scroll.content!=null && scroll.viewport.GetComponent<RectMask2D>()!=null,"Vertical target list supports clipped scrolling");
+                Check(GameObject.Find("Instructions")==null && GameObject.Find("Timer")==null,"Explanations and unlimited timer removed from HUD");
+                Capture("targets-names");
+                var originalTop=scroll.viewport.anchorMax;
+                scroll.viewport.anchorMax=new Vector2(originalTop.x,scroll.viewport.anchorMin.y+.1f);
+                Canvas.ForceUpdateCanvases();
+                scroll.verticalNormalizedPosition=0;
+                Canvas.ForceUpdateCanvases();
+                Check(scroll.content.anchoredPosition.y>1,"Overflowing list scrolls to its bottom");
+                scroll.viewport.anchorMax=originalTop;
+                Canvas.ForceUpdateCanvases();
+                scroll.verticalNormalizedPosition=1;
+                var first=manager.SpawnedItems[0];
+                RaycastClick(first);
+                Check(manager.Session.FoundCount==1,"Collection updates progress in words mode");
+                foreach(var item in manager.SpawnedItems.Skip(1)) ClickItem(item);
+                Check(manager.Session.State==LevelState.Won,"Words mode can be completed");
+                manager.Retry();
+                Check(manager.Session.FoundCount==0,"Restart resets target list");
+                manager.ReturnToMenu();
+                Check(manager.StartLevel(1),"Picture level starts");
+                break;
+            case 2:
+                CheckTargetRows(TargetDisplayMode.Pictures);
+                Capture("targets-pictures");
+                var data=manager.SpawnedItems[0].ItemData;
+                int before=manager.Session.Remaining(data);
+                RaycastClick(manager.SpawnedItems[0]);
+                Check(manager.Session.Remaining(data)==before-1,"Picture mode updates repeated item count");
+                var decorationObject=new GameObject("Verification decoration",typeof(SpriteRenderer),typeof(BoxCollider2D),typeof(HiddenObjectItem));
+                var decoration=decorationObject.GetComponent<HiddenObjectItem>();
+                decoration.Initialize(manager,data,false);
+                int collected=manager.Session.FoundCount;
+                ClickItem(decoration);
+                Check(!decoration.CanCollect && !decoration.GetComponent<Collider2D>().enabled && manager.Session.FoundCount==collected,"Decoration is not clickable and cannot change target progress");
+                Object.Destroy(decorationObject);
+                manager.ReturnToMenu();
+                Check(manager.Session.State==LevelState.Menu,"Return to menu works");
+                Finish();
+                break;
+        }
+    }
+
+    private static void CheckTargetRows(TargetDisplayMode mode)
+    {
+        var rows=Object.FindObjectsByType<TargetRow>(FindObjectsSortMode.None);
+        var level=manager.Levels[manager.CurrentLevelIndex];
+        Check(rows.Length==level.targetItems.Distinct().Count(),"Every target type has one row");
+        bool correct=rows.All(row=>
+        {
+            var icon=row.GetComponentInChildren<Image>(true);
+            var label=row.GetComponentInChildren<Text>(true);
+            return mode==TargetDisplayMode.Names
+                ? !icon.gameObject.activeSelf && level.targetItems.Any(item=>label.text.StartsWith(item.displayName,StringComparison.Ordinal))
+                : icon.gameObject.activeSelf && icon.sprite!=null && (label.text=="" || label.text.StartsWith("× ",StringComparison.Ordinal));
+        });
+        Check(correct,mode==TargetDisplayMode.Names ? "Names shown without pictures" : "Pictures shown without names");
+    }
+
     private static void CheckCamera()
     {
         var camera=Camera.main;
@@ -188,7 +279,15 @@ public static class GameVerification
                 bounds=renderer.bounds;
             }
             var min=camera.WorldToViewportPoint(bounds.min); var max=camera.WorldToViewportPoint(bounds.max);
-            Check(min.x>=-.001f && min.y>=-.001f && max.x<=1.001f && max.y<=1.001f,"Background fits aspect "+aspect);
+            Check(min.x<=.001f && min.y<=.001f && max.x>=.999f && max.y>=.999f,"Background covers viewport at aspect "+aspect);
+            bool itemsVisible=manager.SpawnedItems.All(item=>
+            {
+                var b=item.GetComponent<SpriteRenderer>().bounds;
+                var a=camera.WorldToViewportPoint(b.min);
+                var z=camera.WorldToViewportPoint(b.max);
+                return a.x>=-.001f && a.y>=-.001f && z.x<=1.001f && z.y<=1.001f;
+            });
+            Check(itemsVisible,"All items remain on screen after resize");
         }
         camera.aspect=original; fitter.Fit();
     }
@@ -239,7 +338,7 @@ public static class GameVerification
         try
         {
             target.Create(); RenderTexture.active=target; GL.Clear(true,true,new Color(.075f,.16f,.18f));
-            camera.targetTexture=target; camera.cullingMask=~(1<<5); camera.aspect=1280*.73f/800;
+            camera.targetTexture=target; camera.cullingMask=~(1<<5); camera.aspect=1280*camera.rect.width/800;
             camera.GetComponent<CameraFitter>().Fit(); camera.Render();
             RenderTexture.active=target; pixels.ReadPixels(new Rect(0,0,1280,800),0,0); pixels.Apply();
             var worldPixels=pixels.GetPixels();
@@ -291,7 +390,7 @@ public static class GameVerification
     }
     private static void Finish()
     {
-        InputSystem.RemoveDevice(mouse);
+        if(mouse!=null) InputSystem.RemoveDevice(mouse);
         RestoreInput();
         SessionState.SetBool(Armed,false);
         File.WriteAllLines("TestResults/PlayMode.txt",checks);

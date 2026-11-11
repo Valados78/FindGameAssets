@@ -17,4 +17,4 @@ MonoBehaviour:
   uiIcon: {fileID: 0}
   worldSprite: {fileID: -8461923687830504554, guid: 258bc2fd92ca8d344bfcacf3e8f80a07, type: 3}
   clue: 
-  relativeSize: 0.045
+  relativeSize: 0.0679

@@ -4,6 +4,7 @@ using UnityEngine;
 public class ItemData : ScriptableObject
 {
     public string itemId;
+    [Tooltip("Название для поиска по словам, например ВАЗА.")]
     public string displayName;
     public Sprite uiIcon;
     public Sprite worldSprite;

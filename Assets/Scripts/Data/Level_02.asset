@@ -22,6 +22,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 98e9ef2f7c69a6140be3d71260a26f8d, type: 2}
   - {fileID: 11400000, guid: 4a58e60d55a53ad48a955376f9872fc3, type: 2}
   timeLimit: 90
+  targetDisplayMode: 1
   spawnPoints:
   - {x: 0.12, y: 0.34}
   - {x: 0.3, y: 0.44}

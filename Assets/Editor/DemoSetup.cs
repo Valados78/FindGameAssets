@@ -38,6 +38,7 @@ public static class DemoSetup
         level1.background = bgSprite;
         level1.timeLimit = 0;
         level1.targetItems = new() { apple, key, star };
+        level1.targetDisplayMode = TargetDisplayMode.Names;
         // Random offsets on an evenly spaced grid preserve safe distances.
         level1.spawnPoints = new List<Vector2>
         {
@@ -73,6 +74,7 @@ public static class DemoSetup
         level2.background = bgSprite;
         level2.timeLimit = 90;
         level2.targetItems = new() { apple, key, star, apple, key, star };
+        level2.targetDisplayMode = TargetDisplayMode.Pictures;
         level2.spawnPoints = new(points);
         EditorUtility.SetDirty(level2);
 
@@ -112,7 +114,7 @@ public static class DemoSetup
         var camera = cam.GetComponent<Camera>();
         camera.orthographic = true; camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = Ink;
-        camera.rect = new Rect(.27f, 0, .73f, 1);
+        camera.rect = new Rect(.18f, 0, .82f, 1);
         camera.allowHDR = false; camera.allowMSAA = false;
         cam.GetComponent<Physics2DRaycaster>().eventMask = 1 << 6;
         var bg = new GameObject("Background", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
@@ -128,7 +130,7 @@ public static class DemoSetup
         scaler.matchWidthOrHeight = .5f;
         var ui = canvasObject.AddComponent<UIManager>();
         var game = Rect("GameHUD", canvasObject.transform); Place(game, Vector2.zero, Vector2.one);
-        var side = Image("Sidebar", game, Ink); Place(side.rectTransform, Vector2.zero, new(.27f,1));
+        var side = Image("Sidebar", game, Ink); Place(side.rectTransform, Vector2.zero, new(.18f,1));
         var title = Label("LevelTitle", side.transform, "Локация", 26); Place(title.rectTransform, new(.08f,.84f), new(.92f,.97f));
         var timer = Label("Timer", side.transform, "Время", 22); Place(timer.rectTransform, new(.08f,.75f), new(.92f,.83f));
         var progress = Label("Progress", side.transform, "Найдено", 22); Place(progress.rectTransform, new(.08f,.67f), new(.92f,.74f));
@@ -142,8 +144,6 @@ public static class DemoSetup
         PrefabUtility.SaveAsPrefabAsset(rowAsset, "Assets/Prefabs/TargetIconPrefab.prefab");
         PrefabUtility.UnloadPrefabContents(rowAsset);
         rowPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/TargetIconPrefab.prefab").GetComponent<TargetRow>();
-        var instructions = Label("Instructions", side.transform, "Нажимайте левой кнопкой мыши на предметы в локации.", 18);
-        Place(instructions.rectTransform, new(.08f,.19f), new(.92f,.29f));
         var retry = Button("RetryButton", side.transform, "Начать заново"); Place(retry.GetComponent<RectTransform>(), new(.08f,.1f), new(.92f,.17f));
         var menuButton = Button("MenuButton", side.transform, "В главное меню"); Place(menuButton.GetComponent<RectTransform>(), new(.08f,.02f), new(.92f,.09f));
 
@@ -176,6 +176,7 @@ public static class DemoSetup
         Set(cam.GetComponent<CameraFitter>(),"background",bg);
         cam.GetComponent<CameraFitter>().Fit();
         game.gameObject.SetActive(false); result.gameObject.SetActive(false); bg.gameObject.SetActive(false);
+        TargetListUpgrade.ApplyToOpenScene();
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/SampleScene.unity");
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/SampleScene.unity", true) };
         PlayerSettings.productName = "Бюро находок";

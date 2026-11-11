@@ -10,11 +10,22 @@ public class GameManager : MonoBehaviour
     [SerializeField] private HiddenObjectItem itemPrefab;
     [SerializeField] private Transform itemRoot;
     private readonly List<HiddenObjectItem> spawned = new();
+    private readonly List<Vector2> spawnCoordinates = new();
     private readonly HashSet<HiddenObjectItem> registered = new();
     public LevelSession Session { get; } = new();
     public IReadOnlyList<LevelData> Levels => levels;
     public IReadOnlyList<HiddenObjectItem> SpawnedItems => spawned;
     public int CurrentLevelIndex { get; private set; } = -1;
+
+    private void OnEnable()
+    {
+        if (cameraFitter != null) cameraFitter.ViewChanged += LayoutItems;
+    }
+
+    private void OnDisable()
+    {
+        if (cameraFitter != null) cameraFitter.ViewChanged -= LayoutItems;
+    }
 
     private void Start()
     {
@@ -43,30 +54,60 @@ public class GameManager : MonoBehaviour
             int j = Random.Range(0, i + 1);
             (points[i], points[j]) = (points[j], points[i]);
         }
-        Bounds bounds = background.bounds;
-        for (int i = 0; i < level.targetItems.Count; i++)
+        var items = new List<ItemData>(level.targetItems);
+        if (level.decorationItems != null) items.AddRange(level.decorationItems);
+        for (int i = 0; i < items.Count; i++)
         {
-            var data = level.targetItems[i];
+            var data = items[i];
+            bool collectible = i < level.targetItems.Count;
             var item = Instantiate(itemPrefab, itemRoot);
             var renderer = item.GetComponent<SpriteRenderer>();
             renderer.sprite = data.WorldSprite;
-            float size = Mathf.Min(bounds.size.x, bounds.size.y) * data.relativeSize;
-            float scale = size / Mathf.Max(renderer.sprite.bounds.size.x, renderer.sprite.bounds.size.y);
-            item.transform.localScale = Vector3.one * scale;
-            item.transform.position = new Vector3(bounds.min.x + points[i].x * bounds.size.x, bounds.min.y + points[i].y * bounds.size.y, 0);
             if (item.TryGetComponent<BoxCollider2D>(out var collider))
             { collider.size = renderer.sprite.bounds.size; collider.offset = renderer.sprite.bounds.center; }
-            item.Initialize(this, data);
+            item.Initialize(this, data, collectible);
             spawned.Add(item);
-            registered.Add(item);
+            spawnCoordinates.Add(points[i]);
+            if (collectible) registered.Add(item);
         }
+        LayoutItems();
         uiManager.ShowGame(level, Session);
         return true;
     }
 
+    private void LayoutItems()
+    {
+        if (spawned.Count == 0) return;
+        Bounds area = cameraFitter.VisibleBounds;
+        float shortSide = Mathf.Min(area.size.x, area.size.y);
+        if (shortSide <= 0) return;
+        float largest = 0, minimumDistance = float.PositiveInfinity;
+        for (int i = 0; i < spawned.Count; i++)
+        {
+            largest = Mathf.Max(largest, spawned[i].ItemData.relativeSize);
+            for (int j = 0; j < i; j++)
+            {
+                Vector2 delta = spawnCoordinates[i] - spawnCoordinates[j];
+                minimumDistance = Mathf.Min(minimumDistance, new Vector2(delta.x * area.size.x, delta.y * area.size.y).magnitude);
+            }
+        }
+        // Keep even large items apart when a window becomes narrow.
+        float spacingScale = Mathf.Min(1, minimumDistance / (shortSide * largest * Mathf.Sqrt(2) * 1.05f));
+        for (int i = 0; i < spawned.Count; i++)
+        {
+            var item = spawned[i];
+            var sprite = item.ItemData.WorldSprite;
+            float size = shortSide * item.ItemData.relativeSize * spacingScale;
+            item.transform.localScale = Vector3.one * (size / Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y));
+            var p = spawnCoordinates[i];
+            var center = new Vector3(area.min.x + p.x * area.size.x, area.min.y + p.y * area.size.y, background.bounds.center.z);
+            item.transform.position = center - item.transform.TransformVector(sprite.bounds.center);
+        }
+    }
+
     public bool TryCollect(HiddenObjectItem item)
     {
-        if (item == null || !registered.Contains(item) || !Session.TryCollect(item.ItemData, item.GetInstanceID())) return false;
+        if (item == null || !item.CanCollect || !item.isActiveAndEnabled || !registered.Contains(item) || !Session.TryCollect(item.ItemData, item.GetInstanceID())) return false;
         uiManager.MarkFound(item.ItemData, Session.Remaining(item.ItemData));
         uiManager.UpdateProgress(Session);
         if (Session.State == LevelState.Won) uiManager.ShowResult(true);
@@ -96,6 +137,7 @@ public class GameManager : MonoBehaviour
         foreach (var item in spawned)
             if (item != null) { item.gameObject.SetActive(false); Destroy(item.gameObject); }
         spawned.Clear();
+        spawnCoordinates.Clear();
         registered.Clear();
     }
 }
