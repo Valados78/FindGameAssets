@@ -10,6 +10,8 @@ public enum TargetDisplayMode
 [CreateAssetMenu(fileName = "NewLevel", menuName = "HiddenObject/LevelData")]
 public class LevelData : ScriptableObject
 {
+    [Tooltip("Постоянный уникальный ID для сохранений. Не меняйте после выпуска уровня.")]
+    public string levelId = System.Guid.NewGuid().ToString("N");
     public string displayName = "Новая локация";
     public Sprite background;
     [Header("Цели уровня — показываются в списке и собираются")]
@@ -26,6 +28,7 @@ public class LevelData : ScriptableObject
 
     public bool TryValidate(out string error)
     {
+        if (string.IsNullOrWhiteSpace(levelId)) { error = "Не указан ID уровня для сохранений."; return false; }
         if (background == null) { error = "Не указан фон уровня."; return false; }
         if (targetItems == null || targetItems.Count == 0) { error = "Список целей пуст."; return false; }
         if (float.IsNaN(timeLimit) || float.IsInfinity(timeLimit) || timeLimit < 0)
@@ -63,5 +66,14 @@ public class LevelData : ScriptableObject
         }
         error = null;
         return true;
+    }
+
+    [ContextMenu("Создать новый ID (для копии уровня)")]
+    private void CreateNewId()
+    {
+        levelId = System.Guid.NewGuid().ToString("N");
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(this);
+#endif
     }
 }

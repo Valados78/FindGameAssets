@@ -17,6 +17,7 @@ public class GameManager : MonoBehaviour
     public IReadOnlyList<LevelData> Levels => levels;
     public IReadOnlyList<HiddenObjectItem> SpawnedItems => spawned;
     public int CurrentLevelIndex { get; private set; } = -1;
+    public GameProgress Progress { get; private set; }
 
     private void OnEnable()
     {
@@ -32,6 +33,7 @@ public class GameManager : MonoBehaviour
     {
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = 60;
+        Progress = new GameProgress(GameSavePaths.DirectoryPath);
         uiManager.Initialize(this, levels);
         ReturnToMenu();
     }
@@ -39,6 +41,12 @@ public class GameManager : MonoBehaviour
     public bool StartLevel(int index)
     {
         if (index < 0 || index >= levels.Count) return false;
+        var ids = new HashSet<string>();
+        foreach (var entry in levels)
+            if (entry == null || string.IsNullOrWhiteSpace(entry.levelId) || !ids.Add(entry.levelId))
+            { uiManager.ShowError("У каждого уровня должен быть свой уникальный ID."); return false; }
+        if (Progress == null || !Progress.IsUnlocked(index,levels))
+        { uiManager.ShowError("Сначала пройдите предыдущие уровни."); return false; }
         var level = levels[index];
         string error = "Отсутствует LevelData.";
         if (level == null || !level.TryValidate(out error))
@@ -112,8 +120,26 @@ public class GameManager : MonoBehaviour
         collectEffects?.Play(item.GetComponent<SpriteRenderer>());
         uiManager.MarkFound(item.ItemData, Session.Remaining(item.ItemData));
         uiManager.UpdateProgress(Session);
-        if (Session.State == LevelState.Won) uiManager.ShowResult(true);
+        if (Session.State == LevelState.Won)
+        {
+            Progress.Complete(levels[CurrentLevelIndex].levelId);
+            uiManager.RefreshProgress();
+            uiManager.ShowResult(true);
+        }
         return true;
+    }
+
+    public void SetDeveloperMode(bool enabled)
+    {
+        Progress.SetDeveloperMode(enabled);
+        uiManager.RefreshProgress();
+    }
+
+    public bool ResetProgress()
+    {
+        bool saved = Progress.Reset();
+        uiManager.RefreshProgress();
+        return saved;
     }
 
     private void Update() => Tick(Time.deltaTime);

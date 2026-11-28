@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0845cb8860eb8234ab9e519f14c2189e, type: 3}
+  m_Name: Level_07
+  m_EditorClassIdentifier: Assembly-CSharp::LevelData
+  levelId: office-07
+  displayName: "\u041E\u0444\u0438\u0441"
+  background: {fileID: 21300000, guid: 8723e216f50b51c408ccd4485df5cd02, type: 3}
+  targetItems:
+  - {fileID: 11400000, guid: 279a3bd8cc475b84f869a888e1886c8b, type: 2}
+  - {fileID: 11400000, guid: 3ae6cab884cdd684ab073315ef9f5b35, type: 2}
+  - {fileID: 11400000, guid: 50876c9ca5f03274c870a40b80a41749, type: 2}
+  - {fileID: 11400000, guid: 7e898b4a3dda55b44b319408f4ead584, type: 2}
+  - {fileID: 11400000, guid: e0e5181d275a1fb47bfdbab7676aef04, type: 2}
+  - {fileID: 11400000, guid: 93d65104f33b127438de4a1f64b26a7d, type: 2}
+  - {fileID: 11400000, guid: dd2229e2a6e8645499e8847b956d7110, type: 2}
+  targetDisplayMode: 0
+  decorationItems: []
+  timeLimit: 0
+  spawnPoints:
+  - {x: 0.6911, y: 0.8802}
+  - {x: 0.501, y: 0.6979}
+  - {x: 0.6916, y: 0.1143}
+  - {x: 0.3175, y: 0.3173}
+  - {x: 0.1239, y: 0.5079}
+  - {x: 0.6959, y: 0.3131}
+  - {x: 0.3151, y: 0.6834}
+  - {x: 0.115, y: 0.8855}
+  - {x: 0.3163, y: 0.5009}
+  - {x: 0.5038, y: 0.4971}
+  - {x: 0.8879, y: 0.5002}
+  - {x: 0.6844, y: 0.5059}
+  - {x: 0.1142, y: 0.3166}
+  - {x: 0.8817, y: 0.3155}
+  - {x: 0.8722, y: 0.1131}
+  - {x: 0.1187, y: 0.6875}
+  - {x: 0.8755, y: 0.6979}
+  - {x: 0.3076, y: 0.8721}
+  - {x: 0.8759, y: 0.8857}
+  - {x: 0.4931, y: 0.8811}
+  - {x: 0.3173, y: 0.1224}
+  - {x: 0.6831, y: 0.6839}
+  - {x: 0.4959, y: 0.3108}
+  - {x: 0.5072, y: 0.1121}
+  - {x: 0.1175, y: 0.1226}

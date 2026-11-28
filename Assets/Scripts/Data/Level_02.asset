@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0845cb8860eb8234ab9e519f14c2189e, type: 3}
   m_Name: Level_02
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
+  levelId: office-02
   displayName: "\u041E\u0444\u0438\u0441 \xB7 \u043D\u0430 \u0432\u0440\u0435\u043C\u044F"
   background: {fileID: 21300000, guid: 8723e216f50b51c408ccd4485df5cd02, type: 3}
   targetItems:
@@ -21,8 +22,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5897a31cab94a184c9ae064f2efa3b85, type: 2}
   - {fileID: 11400000, guid: 98e9ef2f7c69a6140be3d71260a26f8d, type: 2}
   - {fileID: 11400000, guid: 4a58e60d55a53ad48a955376f9872fc3, type: 2}
-  timeLimit: 90
   targetDisplayMode: 1
+  decorationItems: []
+  timeLimit: 90
   spawnPoints:
   - {x: 0.12, y: 0.34}
   - {x: 0.3, y: 0.44}

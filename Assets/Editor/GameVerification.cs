@@ -102,7 +102,7 @@ public static class GameVerification
                     manager=Object.FindFirstObjectByType<GameManager>();
                     Check(manager!=null && manager.Session.State==LevelState.Menu,"Starts in menu");
                     Check(GameObject.Find("LevelButton_0")!=null && GameObject.Find("LevelButton_1")!=null,"Both level buttons created");
-                    Check(!manager.StartLevel(-1) && !manager.StartLevel(2),"Invalid level indices rejected");
+                    Check(!manager.StartLevel(-1) && !manager.StartLevel(manager.Levels.Count),"Invalid level indices rejected");
                     mouse=InputSystem.AddDevice<Mouse>("VerificationMouse");
                     Capture("menu");
                     ClickButton("LevelButton_0");

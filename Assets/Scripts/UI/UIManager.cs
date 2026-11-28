@@ -13,6 +13,13 @@ public class UIManager : MonoBehaviour
     [SerializeField] private Button retryButton, menuButton, resultRetryButton, resultMenuButton;
     [SerializeField] private GameObject levelSelectPanel, settingsPanel;
     [SerializeField] private Button playButton, settingsButton, quitButton, levelsBackButton, settingsBackButton;
+    [SerializeField] private Toggle developerModeToggle;
+    [SerializeField] private Button resetProgressButton, confirmResetButton, cancelResetButton;
+    [SerializeField] private GameObject resetConfirmPanel;
+    [SerializeField] private Text settingsStatus, resetMessage, resultSaveStatus;
+    private GameManager manager;
+    private IReadOnlyList<LevelData> levels;
+    private readonly List<Button> levelButtons = new();
     private readonly Dictionary<ItemData, TargetRow> rows = new();
     private int lastSecond = int.MinValue;
     private int layoutWidth = -1, layoutHeight = -1;
@@ -22,7 +29,16 @@ public class UIManager : MonoBehaviour
 
     public void Initialize(GameManager manager, IReadOnlyList<LevelData> levels)
     {
+        this.manager = manager; this.levels = levels;
         ApplyInterfaceLayout();
+        developerModeToggle.onValueChanged.AddListener(manager.SetDeveloperMode);
+        resetProgressButton.onClick.AddListener(ShowResetConfirmation);
+        cancelResetButton.onClick.AddListener(() => resetConfirmPanel.SetActive(false));
+        confirmResetButton.onClick.AddListener(() =>
+        {
+            if (manager.ResetProgress()) resetConfirmPanel.SetActive(false);
+            else resetMessage.text = manager.Progress.LastError;
+        });
         playButton.onClick.AddListener(ShowLevelSelection);
         settingsButton.onClick.AddListener(ShowSettings);
         quitButton.onClick.AddListener(QuitGame);
@@ -38,16 +54,74 @@ public class UIManager : MonoBehaviour
             var button = Instantiate(levelButtonPrefab, levelButtonRoot);
             var level = levels[i];
             button.name = "LevelButton_" + i;
+            button.GetComponent<LayoutElement>().preferredHeight = 52;
             button.GetComponentInChildren<Text>().text = level != null ? level.displayName : "Уровень не настроен";
             button.interactable = level != null;
             button.onClick.AddListener(() => manager.StartLevel(index));
+            levelButtons.Add(button);
         }
+        RefreshProgress();
     }
 
     public void ApplyInterfaceLayout()
     {
         ConfigureCompactLayout();
         ConfigureNavigationScreens();
+        ConfigureProgressSettings();
+    }
+
+    private void ConfigureProgressSettings()
+    {
+        levelButtonRoot.GetComponent<VerticalLayoutGroup>().spacing = 10;
+        if (developerModeToggle != null) return;
+        MakeText("SettingsTitle",settingsPanel.transform,"НАСТРОЙКИ",new Vector2(.25f,.82f),new Vector2(.75f,.95f),30);
+        var row = MakeRect("DeveloperModeToggle",settingsPanel.transform,new Vector2(.3f,.63f),new Vector2(.7f,.73f));
+        row.gameObject.AddComponent<Image>().color = new Color(.19f,.35f,.36f);
+        developerModeToggle = row.gameObject.AddComponent<Toggle>();
+        var box = MakeRect("Box",row,new Vector2(.025f,.25f),new Vector2(.12f,.75f));
+        var boxImage = box.gameObject.AddComponent<Image>(); boxImage.color = new Color(.08f,.17f,.18f);
+        var mark = MakeRect("Checkmark",box,new Vector2(.2f,.2f),new Vector2(.8f,.8f)).gameObject.AddComponent<Image>();
+        mark.color = new Color(.91f,.77f,.43f);
+        developerModeToggle.targetGraphic = boxImage;
+        developerModeToggle.graphic = mark;
+        MakeText("Label",row,"Режим разработчика",new Vector2(.16f,0),new Vector2(.98f,1),24);
+        MakeText("DeveloperHint",settingsPanel.transform,"Открывает все уровни без прохождения предыдущих.",new Vector2(.22f,.51f),new Vector2(.78f,.6f),20);
+        resetProgressButton = MakeButton("ResetProgressButton",settingsPanel.transform,"Сбросить прогресс",new Vector2(.3f,.33f),new Vector2(.7f,.42f));
+        MakeText("SettingsStatus",settingsPanel.transform,"",new Vector2(.15f,.13f),new Vector2(.85f,.27f),19);
+        settingsStatus = settingsPanel.transform.Find("SettingsStatus").GetComponent<Text>();
+        MakeText("SaveStatus",resultPanel.transform,"",new Vector2(.15f,.5f),new Vector2(.85f,.59f),18);
+        resultSaveStatus = resultPanel.transform.Find("SaveStatus").GetComponent<Text>();
+        resetConfirmPanel = MakePanel("ResetProgressConfirmation",new Color(.025f,.08f,.09f,.98f));
+        MakeText("Message",resetConfirmPanel.transform,"",new Vector2(.2f,.55f),new Vector2(.8f,.78f),25);
+        resetMessage = resetConfirmPanel.transform.Find("Message").GetComponent<Text>();
+        confirmResetButton = MakeButton("ConfirmResetButton",resetConfirmPanel.transform,"Сбросить",new Vector2(.26f,.35f),new Vector2(.48f,.45f));
+        cancelResetButton = MakeButton("CancelResetButton",resetConfirmPanel.transform,"Отмена",new Vector2(.52f,.35f),new Vector2(.74f,.45f));
+        resetConfirmPanel.SetActive(false);
+    }
+
+    private void ShowResetConfirmation()
+    {
+        resetMessage.text = "Сбросить прохождение всех уровней?\nРежим разработчика тоже будет выключен.";
+        resetConfirmPanel.SetActive(true);
+    }
+
+    public void RefreshProgress()
+    {
+        if (manager?.Progress == null || levels == null) return;
+        int completed = 0;
+        for (int i = 0; i < levels.Count; i++)
+        {
+            var level = levels[i];
+            bool unlocked = manager.Progress.IsUnlocked(i,levels);
+            bool done = level != null && manager.Progress.IsCompleted(level.levelId);
+            if (done) completed++;
+            if (i >= levelButtons.Count) continue;
+            levelButtons[i].interactable = unlocked;
+            levelButtons[i].GetComponentInChildren<Text>(true).text = (i+1) + ". " + (level != null ? level.displayName : "Уровень не настроен") +
+                (done ? "  ✓" : unlocked ? "" : "  · закрыт");
+        }
+        developerModeToggle.SetIsOnWithoutNotify(manager.Progress.DeveloperMode);
+        settingsStatus.text = manager.Progress.LastError ?? ("Пройдено: " + completed + " из " + levels.Count);
     }
 
     private void ConfigureCompactLayout()
@@ -196,12 +270,16 @@ public class UIManager : MonoBehaviour
 
     public void ShowLevelSelection()
     {
+        resetConfirmPanel.SetActive(false);
+        RefreshProgress();
         menuPanel.SetActive(false); settingsPanel.SetActive(false); levelSelectPanel.SetActive(true);
         menuMessage.text = "";
     }
 
     public void ShowSettings()
     {
+        resetConfirmPanel.SetActive(false);
+        RefreshProgress();
         menuPanel.SetActive(false); levelSelectPanel.SetActive(false); settingsPanel.SetActive(true);
     }
 
@@ -222,6 +300,7 @@ public class UIManager : MonoBehaviour
 
     public void ShowMenu()
     {
+        resetConfirmPanel.SetActive(false);
         menuPanel.SetActive(true);
         gamePanel.SetActive(false);
         resultPanel.SetActive(false);
@@ -232,6 +311,7 @@ public class UIManager : MonoBehaviour
 
     public void ShowGame(LevelData level, LevelSession session)
     {
+        resetConfirmPanel.SetActive(false);
         menuPanel.SetActive(false);
         levelSelectPanel.SetActive(false);
         settingsPanel.SetActive(false);
@@ -277,6 +357,7 @@ public class UIManager : MonoBehaviour
 
     public void ShowResult(bool won)
     {
+        resultSaveStatus.text = manager?.Progress?.LastError ?? "";
         resultTitle.text = won ? "Все предметы найдены!" : "Время вышло";
         resultPanel.SetActive(true);
     }
