@@ -11,7 +11,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private Transform itemRoot;
     [SerializeField] private CollectionEffectPlayer collectEffects;
     private readonly List<HiddenObjectItem> spawned = new();
-    private readonly List<Vector2> spawnCoordinates = new();
+    private readonly List<SpawnPoint> spawnCoordinates = new();
     private readonly HashSet<HiddenObjectItem> registered = new();
     public LevelSession Session { get; } = new();
     public IReadOnlyList<LevelData> Levels => levels;
@@ -57,7 +57,7 @@ public class GameManager : MonoBehaviour
         background.gameObject.SetActive(true);
         cameraFitter.SetBackground(background);
         Session.Begin(level);
-        var points = new List<Vector2>(level.spawnPoints);
+        var points = new List<SpawnPoint>(level.spawnPoints);
         for (int i = points.Count - 1; i > 0; i--)
         {
             int j = Random.Range(0, i + 1);
@@ -96,7 +96,7 @@ public class GameManager : MonoBehaviour
             largest = Mathf.Max(largest, spawned[i].ItemData.relativeSize);
             for (int j = 0; j < i; j++)
             {
-                Vector2 delta = spawnCoordinates[i] - spawnCoordinates[j];
+                Vector2 delta = spawnCoordinates[i].Position - spawnCoordinates[j].Position;
                 minimumDistance = Mathf.Min(minimumDistance, new Vector2(delta.x * area.size.x, delta.y * area.size.y).magnitude);
             }
         }
@@ -106,7 +106,7 @@ public class GameManager : MonoBehaviour
         {
             var item = spawned[i];
             var sprite = item.ItemData.WorldSprite;
-            float size = shortSide * item.ItemData.relativeSize * spacingScale;
+            float size = shortSide * item.ItemData.relativeSize * spacingScale * spawnCoordinates[i].SizeMultiplier;
             item.transform.localScale = Vector3.one * (size / Mathf.Max(sprite.bounds.size.x, sprite.bounds.size.y));
             var p = spawnCoordinates[i];
             var center = new Vector3(area.min.x + p.x * area.size.x, area.min.y + p.y * area.size.y, background.bounds.center.z);

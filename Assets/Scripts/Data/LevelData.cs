@@ -24,7 +24,7 @@ public class LevelData : ScriptableObject
     public List<ItemData> decorationItems = new();
     [Min(0)] public float timeLimit = 120f;
     [Tooltip("Точки на фоне: (0,0) — нижний левый угол, (1,1) — верхний правый.")]
-    public List<Vector2> spawnPoints = new();
+    public List<SpawnPoint> spawnPoints = new();
 
     public bool TryValidate(out string error)
     {
@@ -57,12 +57,23 @@ public class LevelData : ScriptableObject
         for (int i = 0; i < spawnPoints.Count; i++)
         {
             var p = spawnPoints[i];
+            if (p.flag != SpawnPointFlag.far_obj && p.flag != SpawnPointFlag.close_obj)
+            { error = "У точки должен быть флаг far_obj или close_obj."; return false; }
             if (float.IsNaN(p.x) || float.IsNaN(p.y) || p.x < 0.09f || p.x > 0.91f || p.y < 0.09f || p.y > 0.91f)
             { error = "Точки должны находиться внутри фона с отступом 9%."; return false; }
+            float margin = Mathf.Max(.09f,largestSize * p.SizeMultiplier * .5f + .01f);
+            if (p.flag == SpawnPointFlag.close_obj && (p.x < margin || p.x > 1-margin || p.y < margin || p.y > 1-margin))
+            { error = "Точка close_obj слишком близко к краю для увеличенного предмета."; return false; }
             for (int j = 0; j < i; j++)
-                if (Vector2.Distance(p, spawnPoints[j]) < 0.17f ||
-                    (Mathf.Abs(p.x-spawnPoints[j].x) < clearance.x + 0.01f && Mathf.Abs(p.y-spawnPoints[j].y) < clearance.y + 0.01f))
-                { error = "Точки размещения слишком близко: предметы могут перекрываться."; return false; }
+            {
+                var other = spawnPoints[j];
+                bool enlarged = p.flag == SpawnPointFlag.close_obj || other.flag == SpawnPointFlag.close_obj;
+                float enlargedClearance = largestSize * (p.SizeMultiplier + other.SizeMultiplier) * .5f + .01f;
+                Vector2 required = enlarged ? Vector2.one * enlargedClearance : clearance + Vector2.one * .01f;
+                if (Vector2.Distance(p.Position,other.Position) < .17f ||
+                    (Mathf.Abs(p.x-other.x) < required.x && Mathf.Abs(p.y-other.y) < required.y))
+                { error = "Точки размещения слишком близко с учётом размеров far_obj / close_obj."; return false; }
+            }
         }
         error = null;
         return true;

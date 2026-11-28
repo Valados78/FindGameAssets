@@ -32,7 +32,7 @@ public static class DemoSetup
         bgImporter.textureCompression = TextureImporterCompression.Compressed;
         bgImporter.SaveAndReimport();
         var bgSprite = AssetDatabase.LoadAssetAtPath<Sprite>(bgPath);
-        var points = new List<Vector2> { new(.12f,.34f), new(.30f,.44f), new(.50f,.43f), new(.73f,.36f), new(.9f,.45f), new(.36f,.19f), new(.59f,.18f), new(.83f,.12f) };
+        var points = new List<SpawnPoint> { new(.12f,.34f), new(.30f,.44f), new(.50f,.43f), new(.73f,.36f), new(.9f,.45f), new(.36f,.19f), new(.59f,.18f), new(.83f,.12f) };
         var level1 = Asset<LevelData>("Assets/Scripts/Data/Level_01.asset");
         level1.displayName = "Офис · спокойный поиск";
         level1.background = bgSprite;
@@ -40,7 +40,7 @@ public static class DemoSetup
         level1.targetItems = new() { apple, key, star };
         level1.targetDisplayMode = TargetDisplayMode.Names;
         // Random offsets on an evenly spaced grid preserve safe distances.
-        level1.spawnPoints = new List<Vector2>
+        level1.spawnPoints = new List<SpawnPoint>
         {
             new(0.6911f, 0.8802f),
             new(0.5010f, 0.6979f),
