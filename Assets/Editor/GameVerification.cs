@@ -324,7 +324,7 @@ public static class GameVerification
         Check(button!=null && button.interactable,"Button available: "+name);
         ExecuteEvents.Execute(button.gameObject,new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left},ExecuteEvents.pointerClickHandler);
     }
-    private static void Capture(string name)
+    internal static void Capture(string name)
     {
         var camera=Camera.main;
         var canvas=Object.FindFirstObjectByType<Canvas>();

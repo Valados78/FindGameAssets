@@ -3663,6 +3663,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1864808067}
   - component: {fileID: 1864808066}
+  - component: {fileID: 1864808068}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -3690,6 +3691,7 @@ MonoBehaviour:
   cameraFitter: {fileID: 1253856806}
   itemPrefab: {fileID: 6053164290004512578, guid: 56a06376098062341bfa6deb01fe05f8, type: 3}
   itemRoot: {fileID: 1764193862}
+  collectEffects: {fileID: 1864808068}
 --- !u!4 &1864808067
 Transform:
   m_ObjectHideFlags: 0
@@ -3705,6 +3707,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1864808068
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1864808065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6da909f825b2aa4596b99f1b172b532, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CollectionEffectPlayer
+  effectPrefab: {fileID: 5257744889086206007, guid: 5de81e8ce2eff9546b7d4dd9db0b9fed, type: 3}
+  effectLifetime: 0.8
+  sizeMultiplier: 1.1
 --- !u!1 &1902560694
 GameObject:
   m_ObjectHideFlags: 0

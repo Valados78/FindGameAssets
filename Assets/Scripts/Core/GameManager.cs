@@ -9,6 +9,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private CameraFitter cameraFitter;
     [SerializeField] private HiddenObjectItem itemPrefab;
     [SerializeField] private Transform itemRoot;
+    [SerializeField] private CollectionEffectPlayer collectEffects;
     private readonly List<HiddenObjectItem> spawned = new();
     private readonly List<Vector2> spawnCoordinates = new();
     private readonly HashSet<HiddenObjectItem> registered = new();
@@ -108,6 +109,7 @@ public class GameManager : MonoBehaviour
     public bool TryCollect(HiddenObjectItem item)
     {
         if (item == null || !item.CanCollect || !item.isActiveAndEnabled || !registered.Contains(item) || !Session.TryCollect(item.ItemData, item.GetInstanceID())) return false;
+        collectEffects?.Play(item.GetComponent<SpriteRenderer>());
         uiManager.MarkFound(item.ItemData, Session.Remaining(item.ItemData));
         uiManager.UpdateProgress(Session);
         if (Session.State == LevelState.Won) uiManager.ShowResult(true);
@@ -134,6 +136,7 @@ public class GameManager : MonoBehaviour
 
     private void ClearItems()
     {
+        collectEffects?.Clear();
         foreach (var item in spawned)
             if (item != null) { item.gameObject.SetActive(false); Destroy(item.gameObject); }
         spawned.Clear();
